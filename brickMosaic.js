@@ -402,9 +402,7 @@ async function drawPreviewImage (drawIgnored) { //hsvChanged, contrastChanged
 	var pixels = context.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height).data;
 	
 	var imgData = context.createImageData(tmpCanvas.width, tmpCanvas.height);
-	Object.keys(pixels).forEach(pixel => {
-		imgData.data[pixel] = pixels[pixel];
-	});
+	imgData.data.set(pixels);
 	
 	if ((hueValue != 0) || (saturationValue != 0) || (valueValue != 0) || (contrastValue != 0)) {
 		imgData = adjustImageHSV(imgData, pixels, hueValue, saturationValue/100, valueValue/100);
@@ -768,234 +766,79 @@ const generateValidColoringAndDraw = async () => {
 
 async function generateValidColoring () {
 	
-	document.getElementById("calculate-progress-bar").style.width = "5%";
+	const progressBar = document.getElementById("calculate-progress-bar");
+	progressBar.style.width = "5%";
 	document.getElementById("calculate-progress-container").hidden = false;
 	document.getElementById("buttonCalculate").hidden = true;
 	await sleep(5);
 	
-	var colorList = JSON.parse(JSON.stringify(fullPartList)); // bad way to do a deep copy, but it works
-	var colorList2 = JSON.parse(JSON.stringify(fullPartList)); // bad way to do a deep copy, but it works
-
-	var limitedParts = true;
+	var colorList = JSON.parse(JSON.stringify(fullPartList)); // deep copy
 	
 	// We need to get the raw pixels if we want to exclude black regions
 	const ignoreBlack = document.getElementById("ignoreBlackCheck").checked;
+	var rawPixels;
 	if (ignoreBlack) {
 		var tmpCanvas = document.createElement('canvas');
 		tmpCanvas.width = imageData.width;
 		tmpCanvas.height = imageData.height;
 		const context = tmpCanvas.getContext("2d");
 		context.drawImage(previewImage, 0, 0, previewImage.width, previewImage.height, 0, 0, imageData.width, imageData.height);
-		var rawPixels = context.getImageData(0, 0, imageData.width, imageData.height).data;
+		rawPixels = context.getImageData(0, 0, imageData.width, imageData.height).data;
 	}
 	
-	
-	// Calculate distance of all pixels to all colors
-	// Add a bit of randomness into color for jittering
-	var distMat = createArray(imageData.width, imageData.height, colorList.length);
-	var outIm = createArray(imageData.width, imageData.height, 5);
-	var outCol = createArray(imageData.width, imageData.height);
-
-	console.log('Starting coloring');
-	console.log('Calculating color distances ...');
-	var allBlack = true;
-	for (var x = 0; x < imageData.width; x++) {
-        for (var y = 0; y < imageData.height; y++) {
-			var index = (y*imageData.width + x) * 4;
-            var red = imageData.data[index] + Math.random()*3-1.5;
-            var green = imageData.data[index + 1] + Math.random()*3-1.5;
-            var blue = imageData.data[index + 2] + Math.random()*3-1.5;
-			
-			if (imageData.data[index] != 0 || imageData.data[index + 1] != 0 || imageData.data[index + 2] != 0) {
-				allBlack = false
-			}
-			
-			if (ignoreBlack && rawPixels[index] == 0 && rawPixels[index + 1] == 0 && rawPixels[index + 2] == 0) {
-				// Ignore pixel -> set all distances to Inf, the last color is the ignore flag
-				for (var col = 0; col < colorList.length-1; col++) {
-					distMat[x][y][col] = 3*256*256;
-				}
-				distMat[x][y][colorList.length-1] = 0;
-			} else {
-				// Calculate distance of pixel color to each color in the list
-				for (var col = 0; col < colorList.length; col++) {
-					distMat[x][y][col] = Math.pow(red-colorList[col][0], 2) + Math.pow(green-colorList[col][1], 2) + Math.pow(blue-colorList[col][2], 2);
-					//distMat[x][y][col] = deltaE(rgb2lab([red, green, blue]), rgb2lab(colorList[col].slice(0,3)));
-				}
-				if (ignoreBlack) {
-					distMat[x][y][colorList.length-1] = 3*256*256; // Do not use the ignore flag
-				}
-			}
+	// Only yield to the browser (to repaint the progress bar) every ~50ms - each yield costs >= 4ms
+	var lastYield = performance.now();
+	const onProgress = async (phase, value) => {
+		if (phase === 'greedy') {
+			progressBar.style.width = `${15 + 20 * value}%`;
+			progressBar.innerHTML = "Initial guess";
+		} else {
+			// number of improvements is not known in advance -> approach 100% asymptotically
+			progressBar.style.width = `${35 + 65 * value / (value + 1000)}%`;
+			progressBar.innerHTML = `Optimizing - ${value} improvements`;
 		}
-	}
+		if (performance.now() - lastYield > 50) {
+			await sleep(0);
+			lastYield = performance.now();
+		}
+	};
 	
-	if (allBlack) {
+	console.log('Starting coloring');
+	const t0 = performance.now();
+	const result = await solveMosaic({
+		data: imageData.data,
+		width: imageData.width,
+		height: imageData.height,
+		colorList: colorList,
+		rawPixels: rawPixels,
+		ignoreBlack: ignoreBlack,
+		onProgress: onProgress,
+	});
+	
+	if (result === null) {
 		alert('Oops! Something went wrong while decoding the image. Please start again from step 1.');
 		document.getElementById("calculate-progress-container").hidden = true;
 		document.getElementById("buttonCalculate").hidden = false;
 		return;
 	}
-	
-	console.log('Initial guess ...');
-	document.getElementById("calculate-progress-bar").style.width = "15%";
-	document.getElementById("calculate-progress-bar").innerHTML = "Initial guess";
-	await sleep(5);
-	
-	// Deep copy distMat
-	var distMatOrig = JSON.parse(JSON.stringify(distMat));
-	var pxCount = 0;
-	while (pxCount < (imageData.width * imageData.height)) { // Exit while loop when every pixel is filled
-		// Get next best brick to place with minimal dist
-		var bestDist = Infinity;
-		var bestX = -1;
-		var bestY = -1;
-		var bestCol = -1;
-		for (var x = 0; x < imageData.width; x++) {
-			for (var y = 0; y < imageData.height; y++) {
-				// Only check distance if part is not yet set. This saves ~half the computations
-				if (outCol[x][y] === undefined) {
-					for (var col = 0; col < colorList.length; col++) {
-						if (distMat[x][y][col] < bestDist && ((colorList[col][3] > 0) || !limitedParts)) { // check that best color is still available
-							bestDist = distMat[x][y][col];
-							bestX = x;
-							bestY = y;
-							bestCol = col;
-						}
-					}
-				}
-			}
-		}
-		
-		// place part
-		outCol[bestX][bestY] = bestCol;
-		
-		for (var col = 0; col < colorList.length; col++) { // this x,y pos is filled now
-			distMat[bestX][bestY][col] = Infinity;
-		}
-		
-		// Reduce count of that color in pool
-		if (limitedParts) {
-			colorList[bestCol][3] = colorList[bestCol][3] - 1;
-		}
-		
-		pxCount = pxCount + 1;
-		
-		if (pxCount % 200 == 0) {
-			document.getElementById("calculate-progress-bar").style.width = `${15+20*pxCount/(imageData.width*imageData.height)}%`;
-			await sleep(5);
-		}
-	}
-	
-	/*outCol2 = JSON.parse(JSON.stringify(outCol));
-	var finalDist = 0;
-	for (var x = 0; x < imageData.width; x++) {
-        for (var y = 0; y < imageData.height; y++) {
-			for (var col = 0; col < colorList.length; col++) {
-				finalDist += distMatOrig[x][y][col];
-			}
-		}
-	}*/
-	
-	if (limitedParts) {
-		console.log('Optimizing by swapping parts ...');
-		var keepRunning = true;
-        var count = 0;
-		
-		while (keepRunning && count < 100) {
-			count = count +1;
-			
-			// Update waitbar
-			document.getElementById("calculate-progress-bar").style.width = `${35+(Math.sqrt(count) / 10) * 65}%`;
-			document.getElementById("calculate-progress-bar").innerHTML = `Optimizing - Iteration ${count}`;
-			await sleep(5);
-
-			keepRunning = false;
-			var swapCount = 0;
-			var swapPoolCount = 0;
-			for (var x = 0; x < imageData.width; x++) {
-				for (var y = 0; y < imageData.height; y++) {
-					
-					var bestCols = [];
-					for (var col = 0; col < colorList.length; col++) {
-						if (distMatOrig[x][y][col] < distMatOrig[x][y][outCol[x][y]]) {
-							bestCols.push(col);
-						}
-					}
-					if (bestCols.length > 0) {
-						// There would be a better choice for this pixel -> can we swap?
-						var bestCoice = Infinity;
-						var bestCol = -1;
-						var bestX = -1;
-						var bestY = -1;
-						
-						for (var col = 0; col < bestCols.length; col++) {
-							var loss = distMatOrig[x][y][outCol[x][y]] - distMatOrig[x][y][bestCols[col]]; // what did we loose by suboptimal choice?
-							var gain = 0;
-							for (var x2 = 0; x2 < imageData.width; x2++) {
-								for (var y2 = 0; y2 < imageData.height; y2++) {
-									if (outCol[x2][y2] == bestCols[col]) {
-										// Possible swap candidate
-										gain = distMatOrig[x2][y2][outCol[x][y]] - distMatOrig[x2][y2][bestCols[col]]; // what can we gain by swapping?
-										if (gain - loss < bestCoice) {
-											bestCoice = gain - loss;
-											bestCol = col;
-											bestX = x2;
-											bestY = y2;
-										}
-									}
-								}
-							}
-						}
-						if (bestCoice < 0) {
-							swapCount += 1;
-							// -> swap
-							outCol[bestX][bestY] = outCol[x][y];
-							outCol[x][y] = bestCols[bestCol];
-							
-							keepRunning = true;
-						} else {
-							// Check pool
-							var bestLoss = -Infinity;
-							var bestCol = -1;
-							for (var col = 0; col < bestCols.length; col++) {
-								if (colorList[bestCols[col]][3] > 0) {
-									loss = distMatOrig[x][y][outCol[x][y]] - distMatOrig[x][y][bestCols[col]];
-									if (loss > bestLoss) {
-										bestLoss = loss;
-										bestCol = col;
-									}
-								}
-							}
-							if (bestLoss > 0) {
-								swapPoolCount += 1;
-								// There is a better color left in the pool -> swap
-								colorList[bestCols[bestCol]][3] = colorList[bestCols[bestCol]][3] - 1;
-								colorList[outCol[x][y]][3] = colorList[outCol[x][y]][3] + 1;
-								outCol[x][y] = bestCols[bestCol];
-								keepRunning = true;
-							}
-						}
-					}
-				}
-			}
-			console.log(`   Iteration ${count} swapped ${swapCount} parts + ${swapPoolCount} with pool`);
-		}
-	}
+	console.log(`Coloring done in ${(performance.now() - t0).toFixed(0)} ms (${result.cycles} improvements)`);
 	
 	// Produce final outIm from outCol and colorList
-	var finalDist = 0;
+	const outCol = result.outCol;
+	const height = imageData.height;
+	var outIm = createArray(imageData.width, imageData.height, 6);
 	for (var x = 0; x < imageData.width; x++) {
-        for (var y = 0; y < imageData.height; y++) {
-			finalDist += distMatOrig[x][y][outCol[x][y]];
-			outIm[x][y][0] = colorList[outCol[x][y]][0];
-			outIm[x][y][1] = colorList[outCol[x][y]][1];
-			outIm[x][y][2] = colorList[outCol[x][y]][2];
-			outIm[x][y][3] = outCol[x][y]; // color number
-			outIm[x][y][4] = colorList[outCol[x][y]][4]; // brick type
-			outIm[x][y][5] = colorList[outCol[x][y]][5]; // brick element_id
+		for (var y = 0; y < height; y++) {
+			const col = outCol[x * height + y];
+			outIm[x][y][0] = colorList[col][0];
+			outIm[x][y][1] = colorList[col][1];
+			outIm[x][y][2] = colorList[col][2];
+			outIm[x][y][3] = col; // color number
+			outIm[x][y][4] = colorList[col][4]; // brick type
+			outIm[x][y][5] = colorList[col][5]; // brick element_id
 		}
 	}
-	//console.log(outIm)
+	
 	document.getElementById("calculate-progress-container").hidden = true;
 	document.getElementById("buttonCalculate").hidden = false;
 	document.getElementById("pdf-progress-container").hidden = true;

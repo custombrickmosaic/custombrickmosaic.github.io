@@ -333,7 +333,7 @@
 			<h5>5. Download instructions</h5>
 			<p>The website can generate a pdf with building instructions for you. When the calculation of the mosaic finished you can access your pdf with the "Download instructions (pdf)" button. In case the "Ignore black regions" option is chosen, ignored regions in the mosiac are labeled with "?" in the instruction. Fill these regions with remaining bricks.</p>
 			<h5>How it works - the algorithm</h5>
-			<p>The first step in creating lego art from custom images, is resizing to the final mosaic size. A bit of random noise is added to the raw color values to break color ties later on. Next, the color of each individual pixel is compared to all available colors within the selected brick sets. A color distance is calculated as the squared distance in RGB space. I have been experimenting with different color spaces, however, found that RGB works just fine. The actual calculation of the mosaic happens in two phases. First, the pixels are filled one-by-one with the best available color. If the best color is not available due to part limits, the next best color is chosen. In the second phase, individual parts are swapped with each other if this leads to a better joined color match. The swapping continues until no improvements can be made. This "brute force" calculation may take a while to finish, especially for larger mosaics.</p>
+			<p>The first step in creating lego art from custom images, is resizing to the final mosaic size. A bit of random noise is added to the raw color values to break color ties later on. Next, the color of each individual pixel is compared to all available colors within the selected brick sets. A color distance is calculated as the squared distance in RGB space. I have been experimenting with different color spaces, however, found that RGB works just fine. The actual calculation of the mosaic happens in two phases. First, the pixels are filled one-by-one with the best available color. If the best color is not available due to part limits, the next best color is chosen. In the second phase, parts are exchanged to improve the overall color match: pairs of parts are swapped, longer chains of parts are rotated (e.g. A&rarr;B, B&rarr;C, C&rarr;A), and spare parts from the sets are swapped in. This continues until no such exchange can improve the result anymore, which guarantees the best possible mosaic for the available parts (the lowest total color distance).</p>
 		  </div>
 		  <div class="modal-footer py-1">
 			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -407,6 +407,7 @@
 
     <!-- Bootstrap Bundle with Popper -->
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js" integrity="sha384-b5kHyXgcpbZJO/tY9Ul7kGkf1S0CWuKcCD38l8YkeH8z8QjE0GmW1gYU5S9FOnJ0" crossorigin="anonymous"></script>
+    <script src=".\mosaicSolver.js"> </script>
     <script src=".\brickMosaic.js"> </script>
     
 </body>
