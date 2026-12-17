@@ -3,11 +3,10 @@
 <head>
 
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.5.3/jspdf.debug.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
 	
 	<meta name="google-site-verification" content="tSH5B2SCBLd476R1WxeTOCk3Q3ySM5IO1TQ8XPn3FD8" />
 	<meta name="description" content="Lets you create lego art mosaics from your own images for free! Download instructions to realize the mosaics with your existing lego art sets." />
@@ -16,350 +15,483 @@
 	
     <title>Custom Brick Mosaic Generator</title>
 	
-    <style>
-        .img-fluid{
-            display: none;
-        }
-
-        canvas {
-            background-color: #eeeeee; 
-            width: 100%;
-            height: auto;
-        }
-
-    </style>
+    <link href="app.css?v=2026-12-17c" rel="stylesheet">
+    <script>
+        // light / dark mode: the system setting (set before the first paint, so the page never flashes)
+        (function () {
+            var t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+            document.documentElement.setAttribute("data-bs-theme", t);
+        })();
+    </script>
 </head>
 <body>
-	<div class="container-fluid shadow mt-0 py-0 px-0">
-		<div class="container-xl">
-			<div class="row">
-				<h1 class="mb-0 mt-2">Custom Brick Mosaic Generator</h1>
+	<div id="dropOverlay">Drop the image to open it</div>
+	<input type="file" accept="image/*" id="imageFile" name="imageFile" hidden>
+
+	<div class="app" id="app">
+		<header class="app-header">
+			<div class="brand">
+				<div>
+					<h1 class="brand-title">Custom Brick Mosaic Generator</h1>
+					<div class="brand-tagline">Turn your photos into brick art, with the lego art sets you already own</div>
+				</div>
 			</div>
-		</div>
-		<div class="container-xl">
-			<nav class="navbar navbar-expand-lg navbar-light pb-1 pt-0">
-				<div class="container-fluid px-0">
-					<span class="navbar-text py-0" style="color:black">Create brick art mosaics from your own images, and realize them with existing lego art sets.</span>
-					<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-					  <span class="navbar-toggler-icon"></span>
+			<nav class="app-nav" aria-label="Help">
+				<div class="nav-links">
+					<a href="#" data-bs-toggle="modal" data-bs-target="#howitworksModal">How to use</a>
+					<a href="#" data-bs-toggle="modal" data-bs-target="#tipsModal">Tips &amp; Tricks</a>
+					<a href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a>
+				</div>
+				<div class="dropdown nav-menu">
+					<button type="button" class="icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Help menu">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
 					</button>
-					<div class="collapse navbar-collapse" id="navbarNav">
-					  <ul class="navbar-nav ms-auto">
-						<li class="nav-item">
-						  <a class="nav-link py-0" href="#" data-bs-toggle="modal" data-bs-target="#howitworksModal">How to use</a>
-						</li>
-						<li class="nav-item">
-						  <a class="nav-link py-0" href="#" data-bs-toggle="modal" data-bs-target="#tippsModal">Tipps & Tricks</a>
-						</li>
-						<li class="nav-item">
-						  <a class="nav-link py-0" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a>
-						</li>
-					  </ul>
-					</div>
+					<ul class="dropdown-menu dropdown-menu-end">
+						<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#howitworksModal">How to use</a></li>
+						<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#tipsModal">Tips &amp; Tricks</a></li>
+						<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a></li>
+					</ul>
 				</div>
 			</nav>
-		</div>
+		</header>
+
+		<!-- ===== start screen (no image yet) ===== -->
+		<main class="start" id="startScreen">
+			<div class="start-hero">
+				<h2>Your photo as a brick mosaic</h2>
+				<p>Building instructions for the lego art sets you already own. Everything runs in your browser; your image is never uploaded.</p>
+			</div>
+			<div class="dropzone">
+				<div class="dropzone-icon">
+					<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg>
+				</div>
+				<div class="dropzone-title">Drop a photo here</div>
+				<div class="dropzone-sub">or paste it with Ctrl+V &middot; JPEG, PNG or WebP</div>
+				<button type="button" class="btn-accent" id="chooseImageButton">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
+					Choose an image
+				</button>
+				<p class="image-error" id="imageError" role="alert" hidden></p>
+			</div>
+			<div class="steps">
+				<div class="step">
+					<div class="step-head"><span class="step-num">1</span><span class="step-title">Choose a photo</span></div>
+					<div class="step-text">Crop it and mark the background.</div>
+				</div>
+				<div class="step">
+					<div class="step-head"><span class="step-num">2</span><span class="step-title">Pick your sets</span></div>
+					<div class="step-text">Only the parts you own are used.</div>
+				</div>
+				<div class="step">
+					<div class="step-head"><span class="step-num">3</span><span class="step-title">Adjust and download</span></div>
+					<div class="step-text">Live preview, then the PDF instructions.</div>
+				</div>
+			</div>
+		</main>
+
+		<!-- ===== work screen ===== -->
+		<main class="shell" id="workScreen" hidden>
+
+			<div class="side" id="sidePanel">
+				<!-- 1 image -->
+				<section class="panel" id="panelImage" data-tab="image" aria-labelledby="panelImageTitle">
+					<button type="button" class="panel-head toggle" aria-expanded="true" aria-controls="panelImageBody">
+						<span class="step-num">1</span>
+						<canvas id="thumbnailCanvas" width="96" height="96" aria-hidden="true"></canvas>
+						<span class="panel-text">
+							<span class="panel-title" id="panelImageTitle">Image</span>
+							<span class="panel-summary" id="imageSummary"></span>
+						</span>
+						<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+					</button>
+					<div class="panel-body" id="panelImageBody">
+						<div class="two-buttons">
+							<button type="button" class="btn-soft" id="openCropButton">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg>
+								Crop &amp; rotate
+							</button>
+							<button type="button" class="btn-soft" id="openBackgroundButton">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="m2 17 10 5 10-5"></path><path d="m2 12 10 5 10-5"></path></svg>
+								Background &amp; focus
+							</button>
+						</div>
+						<div id="bgModeGroup" hidden>
+							<div class="field-label mb-1">Marked background</div>
+							<div class="segmented" role="radiogroup" aria-label="Marked background">
+								<input type="radio" name="bgMode" id="bgModeNormal" value="normal" checked disabled>
+								<label for="bgModeNormal" title="The background is treated like the rest of the image">Normal</label>
+								<input type="radio" name="bgMode" id="bgModeLow" value="low" disabled>
+								<label for="bgModeLow" title="The subject gets the best fitting parts first, the background gets the rest">Lower priority</label>
+								<input type="radio" name="bgMode" id="bgModeEmpty" value="empty" disabled>
+								<label for="bgModeEmpty" title="No parts for the background (marked as &ldquo;?&rdquo; in the instructions)">Leave empty</label>
+							</div>
+							<div class="hint mt-1" id="bgModeHint"></div>
+							<div class="hint" id="focusHint" hidden>Focus regions get the best fitting parts first.</div>
+						</div>
+						<p class="image-error small" id="imageErrorWork" role="alert" hidden></p>
+						<button type="button" class="btn-text align-self-start" id="chooseAnotherButton">Choose another image</button>
+					</div>
+				</section>
+
+				<!-- 2 sets -->
+				<section class="panel" id="panelSets" data-tab="sets" aria-labelledby="panelSetsTitle">
+					<button type="button" class="panel-head toggle" aria-expanded="true" aria-controls="panelSetsBody">
+						<span class="step-num">2</span>
+						<span class="panel-text">
+							<span class="panel-title" id="panelSetsTitle">Your sets</span>
+							<span class="panel-summary" id="setsSummary"></span>
+						</span>
+						<span class="dots small head-dots" id="setsDots" aria-hidden="true"></span>
+						<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+					</button>
+					<div class="panel-body" id="panelSetsBody">
+						<div class="d-flex flex-column gap-2" id="setList"><!-- built from legoSets.js --></div>
+						<button type="button" class="add-set" id="addSetButton" aria-expanded="false" aria-controls="setPicker">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+							Add a set
+						</button>
+						<div class="set-picker" id="setPicker" hidden></div>
+						<div class="plate-row">
+							<span class="plate-label">Base plate</span>
+							<div class="swatches" id="plateSwatches" role="radiogroup" aria-label="Base plate color"></div>
+							<span class="plate-name" id="plateName"></span>
+						</div>
+						<div class="parts-status" id="partsStatus">
+							<div class="parts-line">
+								<span class="num" id="availableText"></span>
+								<span class="parts-verdict num" id="partsVerdict"></span>
+							</div>
+							<div class="bar" title="Parts needed / parts available"><div id="partsBar"></div></div>
+						</div>
+					</div>
+				</section>
+
+				<!-- 3 size -->
+				<section class="panel" id="panelSize" data-tab="size" aria-labelledby="panelSizeTitle">
+					<button type="button" class="panel-head toggle" aria-expanded="true" aria-controls="panelSizeBody">
+						<span class="step-num">3</span>
+						<span class="panel-text">
+							<span class="panel-title" id="panelSizeTitle">Size</span>
+							<span class="panel-summary" id="sizeSummary"></span>
+						</span>
+						<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+					</button>
+					<div class="panel-body" id="panelSizeBody">
+						<div class="size-row">
+							<div class="stepper">
+								<button type="button" id="buttonMinusWidth" aria-label="Narrower">&minus;</button>
+								<input type="text" inputmode="numeric" id="widthInputValue" aria-label="Width in studs" value="48">
+								<button type="button" id="buttonPlusWidth" aria-label="Wider">+</button>
+							</div>
+							<span class="hint">&times;</span>
+							<div class="stepper">
+								<button type="button" id="buttonMinusHeight" aria-label="Lower">&minus;</button>
+								<input type="text" inputmode="numeric" id="heightInputValue" aria-label="Height in studs" value="48">
+								<button type="button" id="buttonPlusHeight" aria-label="Higher">+</button>
+							</div>
+							<span class="hint">studs</span>
+						</div>
+						<div class="num" id="neededText"></div>
+						<div class="presets" id="sizePresets">
+							<button type="button" class="chip" data-w="48" data-h="48" aria-pressed="false">48 &times; 48</button>
+							<button type="button" class="chip" data-w="64" data-h="64" aria-pressed="false">64 &times; 64</button>
+							<button type="button" class="chip" data-w="96" data-h="48" aria-pressed="false">96 &times; 48</button>
+							<button type="button" class="chip" data-w="128" data-h="80" aria-pressed="false">128 &times; 80</button>
+						</div>
+					</div>
+				</section>
+
+				<!-- 4 adjust: the main panel -->
+				<section class="panel panel-main" id="panelAdjust" data-tab="adjust" aria-labelledby="panelAdjustTitle">
+					<div class="panel-head">
+						<span class="step-num">4</span>
+						<span class="panel-text"><span class="panel-title" id="panelAdjustTitle">Adjust</span></span>
+						<button type="button" class="btn-small magic-btn" id="magicButton" title="Magic: tries many slider settings and keeps the one that looks closest to your photo">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg>
+							<span class="magic-label">Magic</span>
+						</button>
+						<button type="button" class="btn-small" id="adjustReset" title="Reset all sliders (double-click a slider to reset only that one)">Reset</button>
+					</div>
+					<div class="magic-progress" id="magicProgress" hidden><div></div></div>
+					<div class="panel-body">
+						<div class="magic-note" id="magicNote" role="status" hidden>
+							<span id="magicNoteText"></span>
+							<button type="button" class="btn-text" id="magicUndo">Undo</button>
+						</div>
+						<div class="slider-main">
+							<div class="slider-top">
+								<label for="matchRange" id="matchRangeLabel">Match to sets</label>
+								<span class="val" id="matchRangeValue">70%</span>
+							</div>
+							<input type="range" id="matchRange" min="0" max="100" value="70">
+							<span class="hint">Fits the brightness of the image to the colors in your sets. Usually the biggest improvement.</span>
+						</div>
+						<div class="slider-row">
+							<label for="brightnessRange" id="brightnessRangeLabel">Brightness</label>
+							<input type="range" id="brightnessRange" min="-100" max="100" value="0">
+							<span class="val" id="brightnessRangeValue">0</span>
+						</div>
+						<div class="slider-row">
+							<label for="contrastRange" id="contrastRangeLabel">Contrast</label>
+							<input type="range" id="contrastRange" min="-100" max="100" value="0">
+							<span class="val" id="contrastRangeValue">0</span>
+						</div>
+						<div class="slider-row">
+							<label for="saturationRange" id="saturationRangeLabel">Saturation</label>
+							<input type="range" id="saturationRange" min="-100" max="100" value="0">
+							<span class="val" id="saturationRangeValue">0</span>
+						</div>
+						<div class="slider-row">
+							<label for="temperatureRange" id="temperatureRangeLabel" title="Cooler (bluer) or warmer (more orange)">Temperature</label>
+							<input type="range" id="temperatureRange" min="-100" max="100" value="0">
+							<span class="val" id="temperatureRangeValue">0</span>
+						</div>
+						<div class="slider-row">
+							<label for="sharpenRange" id="sharpenRangeLabel" title="Emphasizes edges and details like eyes">Sharpen</label>
+							<input type="range" id="sharpenRange" min="0" max="100" value="0">
+							<span class="val" id="sharpenRangeValue">0</span>
+						</div>
+						<div class="match-settings">
+							<div class="select-row">
+								<label for="metricSelect" title="How the difference between an image color and a part color is measured">Color matching</label>
+								<select class="form-select form-select-sm" id="metricSelect">
+									<option value="ciede2000">CIEDE2000 (as the eye sees)</option>
+									<option value="cie94">CIE94</option>
+									<option value="lab">Lab (&Delta;E76)</option>
+									<option value="rgb">RGB (simple)</option>
+								</select>
+							</div>
+							<div class="slider-row">
+								<label for="colorWeightRange" id="colorWeightRangeLabel" title="Right: hue and colorfulness count more than brightness (e.g. green plants get green parts instead of beige ones). Left: brightness counts more.">Color vs. light</label>
+								<input type="range" id="colorWeightRange" min="-100" max="100" value="0">
+								<span class="val" id="colorWeightRangeValue">0</span>
+							</div>
+						</div>
+						<button type="button" class="usage-toggle" id="usageToggle" aria-expanded="false" aria-controls="usageGrid" hidden>
+							<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+							Color usage
+						</button>
+						<div class="usage-grid" id="usageGrid" hidden></div>
+					</div>
+				</section>
+			</div>
+
+			<!-- download (or, if parts are missing, how to fix it) -->
+			<div class="dl-area" id="downloadArea">
+				<div class="shortage" id="shortageBox" role="alert" hidden>
+					<div class="shortage-title">Not enough parts for this mosaic</div>
+					<div id="shortageText"></div>
+					<div class="shortage-fixes" id="shortageFixes"></div>
+				</div>
+				<button type="button" class="btn-accent download" id="buttonDownloadPDF" disabled>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+					Download instructions (PDF)
+				</button>
+				<div class="pdf-progress" id="pdf-progress-container" hidden><div id="pdf-progress-bar" role="progressbar" aria-label="Creating the PDF"></div></div>
+			</div>
+
+			<!-- preview -->
+			<div class="pv-head">
+				<h2>Preview</h2>
+				<span class="status" id="mosaicStatus" data-state="idle" role="status"></span>
+				<button type="button" class="btn-small compare-btn" id="compareButton" disabled title="Press and hold (or press and hold the mosaic) to see the original image">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -3px"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M12 3v18"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" fill="currentColor" fill-opacity="0.25"></path></svg>
+					Hold to compare
+				</button>
+			</div>
+
+			<div class="tabs" role="tablist" aria-label="Settings" id="settingsTabs">
+				<button type="button" class="tab" role="tab" data-tab="image" aria-selected="false" aria-controls="panelImage">Image</button>
+				<button type="button" class="tab" role="tab" data-tab="sets" aria-selected="false" aria-controls="panelSets">Sets</button>
+				<button type="button" class="tab" role="tab" data-tab="size" aria-selected="false" aria-controls="panelSize">Size</button>
+				<button type="button" class="tab" role="tab" data-tab="adjust" aria-selected="true" aria-controls="panelAdjust">Adjust</button>
+			</div>
+
+			<div class="stage" aria-label="Mosaic preview">
+				<div class="stage-inner" id="stageInner">
+					<canvas id="previewMosaicCanvas" class="no-mosaic" width="800" height="800" role="img" aria-label="Mosaic preview"></canvas>
+					<canvas id="compareCanvas" hidden></canvas>
+					<div class="compare-legend" id="compareLegend" hidden></div>
+				</div>
+				<div class="mosaic-message" id="mosaicMessage" hidden></div>
+			</div>
+
+		</main>
 	</div>
-	
-
-    <div class="container-xl mt-3 pt-3">
-        <div class="row">
-            <div class="col-md-5">
-                <div class="row">
-                    <label for="imageFile" class="form-label"><strong>1. Choose a source image (It is not uploaded)</strong></label>
-				</div>
-				<div class="row pb-0 px-3">
-					<input class="form-control mb-2" type="file" accept="image/*" id="imageFile" name="imageFile"><!--onchange="preview_image(event)"-->
-				</div>
-				<div class="row pb-0 px-3" id="imageAdjustmentsRow" hidden>
-					<img src="" class="img-thumbnail" alt="No image chosen" id="previewImg" hidden>
-					<div class="col-2"></div>
-					<div class="col-8">
-					<canvas class="px-0" id="thumbnailCanvas" style="border:1px solid #000000;">
-						Sorry, your browser doesn't support the &lt;canvas&gt; element.
-					</canvas>
-					</div>
-					<div class="col-2"></div>
-					<div class="btn-group px-3 py-1 " role="group" aria-label="cropOrScale" id="cropOrScaleImageBtnGroup">
-					    <button type="button" class="btn btn-secondary pt-0 pb-0 active" id="cropCenterSquareButton">Crop center</button>
-						<button type="button" class="btn btn-secondary pt-0 pb-0" id="scaleToSquareButton">Resize to fit</button>
-					</div>
-					
-					<div class="col-12 my-1">
-						<div class="form-check form-switch">
-							<input class="form-check-input" type="checkbox" id="ignoreBlackCheck">
-							<label class="form-check-label" for="flexSwitchCheckDefault">Ignore black regions in image</label>
-						</div>
-					</div>
-
-					<div class="col-4 pe-0">
-						<label for="hueRange" class="form-label" id="hueRangeLabel">Hue: 0</label>
-					</div>
-					<div class="col-8">
-						<input type="range" class="form-range" id="hueRange" min="-180" max="180" value="0">
-					</div>
-					
-					<div class="col-4 pe-0">
-						<label for="saturationRange" class="form-label" id="saturationRangeLabel">Saturation: 0</label>
-					</div>
-					<div class="col-8">
-						<input type="range" class="form-range" id="saturationRange" min="-100" max="100" value="0">
-					</div>
-					
-					<div class="col-4 pe-0">
-						<label for="valueRange" class="form-label" id="valueRangeLabel">Value: 0</label>
-					</div>
-					<div class="col-8">
-						<input type="range" class="form-range" id="valueRange" min="-100" max="100" value="0">
-					</div>
-					
-					<div class="col-4 pe-0">
-						<label for="contrastRange" class="form-label" id="contrastRangeLabel">Contrast: 0</label>
-					</div>
-					<div class="col-8">
-						<input type="range" class="form-range" id="contrastRange" min="-100" max="100" contrast="0">
-					</div>
-					
-                </div>
-                <div class="row py-4">
-					<label class="form-label"><strong>2. Select the size of the mosaic</strong></label>
-					<!--div class="col mb-1 ps-3 pe-1">
-						<div class="input-group input-group-sm">
-							<span class="input-group-text">Width</span>
-							<input type="number" class="form-control" id="widthInputValue" aria-label="MosaicWidth" placeholder="48" value="48">
-						</div>
-					</div-->
-					<div class="col mb-1 ps-3 pe-2">
-						<div class="input-group input-group-sm mb-1">
-							<span class="input-group-text pt-1 px-2">Width</span>
-							<button class="btn btn-secondary pt-0 pb-0" type="button" id="buttonMinusWidth">-</button>
-							<input type="text" class="form-control text-center py-0 px-0" id="widthInputValue" aria-label="MosaicWidth" placeholder="48" value="48">
-							<button class="btn btn-secondary pt-0 pb-0" type="button" id="buttonPlusWidth">+</button>
-						</div>
-					</div>
-					<div class="col mb-1 pe-3 ps-2">
-						<div class="input-group input-group-sm mb-1">
-							<span class="input-group-text pt-1 px-2">Height</span>
-							<button class="btn btn-secondary pt-0 pb-0" type="button" id="buttonMinusHeight">-</button>
-							<input type="text" class="form-control text-center py-0 px-0" id="heightInputValue" aria-label="MosaicHeight" placeholder="48" value="48">
-							<button class="btn btn-secondary pt-0 pb-0" type="button" id="buttonPlusHeight">+</button>
-						</div>
-					</div>
-					<p class="fw-light mb-0 px-4 text-end" id="requiredPartsString">Required parts: 2304</p>
-                </div>
-				<div class="row pb-4">
-					<label for="partListGroup" class="form-label"><strong>3. Which lego art set(s) do you have?</strong></label>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>The Beatles</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusBeatles">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputBeatles" aria-label="numberOfBeatlesSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusBeatles">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Marilyn Monroe</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusMonroe">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputMonroe" aria-label="numberOfMonroeSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusMonroe">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Iron Man</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusIronMan">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputIronMan" aria-label="numberOfIronManSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusIronMan">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>The Sith</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusSith">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputSith" aria-label="numberOfSithSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusSith">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Hogwarts</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusHogwarts">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputHogwarts" aria-label="numberOfHogwartsSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusHogwarts">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Mickey Mouse</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusMickey">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputMickey" aria-label="numberOfMickeySet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusMickey">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Personalized Portrait</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusPortrait">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputPortrait" aria-label="numberOfPortraitSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusPortrait">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>World Map</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusWorld">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputWorld" aria-label="numberOfWorldSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusWorld">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Art Project</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusArtProject">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputArtProject" aria-label="numberOfArtProjectSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusArtProject">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Elvis Presley</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusElvis">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputElvis" aria-label="numberOfElvisSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusElvis">+</button>
-							</div>
-						</div>
-					</div>
-					<div class="form-group row mx-1 px-2">
-						<div class="col-8">
-							<label>Batman</label>
-						</div>
-						<div class="col-4">
-							<div class="input-group input-group-sm mb-1">
-								<button class="btn btn-secondary py-0" type="button" id="buttonMinusBatman">-</button>
-								<input type="text" class="form-control text-center py-0 px-0" id="inputBatman" aria-label="numberOfBatmanSet" placeholder="0" value="0">
-								<button class="btn btn-secondary py-0" type="button" id="buttonPlusBatman">+</button>
-							</div>
-						</div>
-					</div>
-					<p class="fw-light mb-0 px-4 text-end" id="availablePartsString">Available parts: <span style="color:red; font-weight:bold;">0</span></p>
-				</div>
-                <div class="row">
-					<label for="buttonCalculate" class="form-label"><strong>4. Run calculation</strong></label>
-				</div>
-				<div class="row pb-4 px-3">
-					<div class="progress px-0"  style="height: 38px;" id="calculate-progress-container" hidden>
-						<div class="progress-bar" id="calculate-progress-bar" role="progressbar" style="transition: none;"></div>
-					</div>
-					<button type="button mx-1" class="btn btn-primary" id="buttonCalculate" disabled>Calculate mosaic</button>
-                </div>
-                <div class="row">
-					<label for="buttonDownload" class="form-label"><strong>5. Download instructions</strong></label>
-				</div>
-				<div class="row pb-5 mb-5 px-3">
-					<div class="progress px-0" style="height: 38px;" id="pdf-progress-container" hidden>
-						<div class="progress-bar" id="pdf-progress-bar" role="progressbar" style="transition: none;"></div>
-					</div>
-					<button type="button mx-1" class="btn btn-primary" id="buttonDownloadPDF" disabled>Download instructions (pdf)</button>
-				</div>
-            </div>
-            <div class="col-md-7 mb-5 pb-5">
-                <label for="previewImg" class="form-label"><strong>Mosaic preview</strong></label>
-                <canvas id="previewMosaicCanvas" width="800" height="800" style="border:1px solid #000000;">
-                    Sorry, your browser doesn't support the &lt;canvas&gt; element.
-                </canvas>
-            </div>
-        </div>
-    </div>
-	
 
 	<!-- Modal -->
 	
+	<div class="modal fade" id="cropModal" tabindex="-1" aria-labelledby="cropModalLabel" aria-hidden="true">
+	  <div class="modal-dialog modal-xl modal-fullscreen-lg-down">
+		<div class="modal-content">
+		  <div class="modal-header app-modal-head">
+			<span class="modal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg></span><h4 class="modal-title" id="cropModalLabel">Crop, zoom &amp; rotate</h4>
+			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+		  </div>
+		  <div class="modal-body py-2">
+			<canvas id="cropCanvas" style="width:100%; touch-action:none; cursor:grab; background-color:#2b2b2b;"></canvas>
+			<p class="fw-light small mb-0" id="cropHint"></p>
+			<div class="row g-2 mt-1 align-items-center" data-tab-panel="frame">
+				<div class="col-3 col-md-2"><label for="cropZoomRange" class="form-label mb-0">Zoom</label></div>
+				<div class="col-9 col-md-10"><input type="range" id="cropZoomRange" min="0" max="1000" value="0"></div>
+				<div class="col-3 col-md-2"><label for="cropAngleRange" class="form-label mb-0">Rotate</label></div>
+				<div class="col-9 col-md-10 d-flex align-items-center gap-2">
+					<input type="range" id="cropAngleRange" min="-45" max="45" step="0.5" value="0" title="Double-click to reset">
+					<span id="cropAngleLabel" class="text-nowrap text-end" style="min-width:3.5em; cursor:pointer;" title="Click to reset">0.0&deg;</span>
+				</div>
+				<div class="col-9 offset-3 col-md-10 offset-md-2 d-flex flex-wrap gap-2">
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="cropRotateLeft" title="Rotate 90° left">&#10226; 90&deg;</button>
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="cropRotateRight" title="Rotate 90° right">90&deg; &#10227;</button>
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="cropFlip" title="Mirror horizontally">&#8646; Flip</button>
+				</div>
+			</div>
+			<div class="row g-2 mt-1 align-items-center" data-tab-panel="background" hidden>
+				<div class="col-3 col-md-2"><span class="form-label mb-0">Mark</span></div>
+				<div class="col-9 col-md-10">
+					<div class="segmented modal-seg" role="radiogroup" aria-label="Mark as">
+						<input type="radio" name="maskMode" id="maskModeBackground" autocomplete="off" checked>
+						<label for="maskModeBackground" title="Red on the image"><span class="mark-dot mark-bg" aria-hidden="true"></span>Background</label>
+						<input type="radio" name="maskMode" id="maskModeFocus" autocomplete="off">
+						<label for="maskModeFocus" title="Especially important regions (e.g. eyes, mouth): they get the best fitting parts first. Yellow on the image"><span class="mark-dot mark-focus" aria-hidden="true"></span>Focus</label>
+						<input type="radio" name="maskMode" id="maskModeSubject" autocomplete="off">
+						<label for="maskModeSubject" title="Normal (removes background / focus marks)"><span class="mark-dot" aria-hidden="true"></span>Subject (erase)</label>
+					</div>
+				</div>
+				<div class="col-3 col-md-2"><span class="form-label mb-0">Tool</span></div>
+				<div class="col-9 col-md-10">
+					<div class="segmented modal-seg two" role="radiogroup" aria-label="Tool">
+						<input type="radio" name="maskTool" id="maskToolFill" autocomplete="off" checked>
+						<label for="maskToolFill" title="Click a region: marks it and all connected regions of similar color">Fill similar</label>
+						<input type="radio" name="maskTool" id="maskToolBrush" autocomplete="off">
+						<label for="maskToolBrush" title="Click or drag: marks the regions under the pointer">Brush</label>
+					</div>
+				</div>
+				<div class="col-3 col-md-2"><label for="maskToleranceRange" class="form-label mb-0">Tolerance</label></div>
+				<div class="col-9 col-md-10"><input type="range" id="maskToleranceRange" min="0" max="100" value="25" title="Fill similar: how different neighboring regions may be"></div>
+				<div class="col-3 col-md-2"><label for="maskDetailRange" class="form-label mb-0">Detail</label></div>
+				<div class="col-9 col-md-10"><input type="range" id="maskDetailRange" min="0" max="100" value="48"></div>
+				<div class="col-9 offset-3 col-md-10 offset-md-2 d-flex flex-wrap gap-2">
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="maskUndo">&#8630; Undo</button>
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="maskInvert">Invert</button>
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="maskBlack" title="Mark all (nearly) pure black pixels as background">Black &rarr; background</button>
+					<button type="button" class="btn btn-outline-secondary btn-sm py-0 text-nowrap" id="maskClear">Clear</button>
+				</div>
+			</div>
+		  </div>
+		  <div class="modal-footer app-modal-foot">
+			<button type="button" class="btn btn-outline-secondary me-auto" id="cropReset" data-tab-panel="frame">Reset</button>
+			<button type="button" class="btn btn-outline-secondary" id="cropStretch" data-tab-panel="frame" title="Squeeze the whole image into the mosaic, without cropping">Full image (stretch)</button>
+			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+			<button type="button" class="btn btn-primary" id="cropApply">Apply</button>
+		  </div>
+		</div>
+	  </div>
+	</div>
+	
+	<div class="modal fade" id="customSetModal" tabindex="-1" aria-labelledby="customSetModalLabel" aria-hidden="true">
+	  <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
+		<div class="modal-content">
+		  <div class="modal-header app-modal-head">
+			<span class="modal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg></span><h4 class="modal-title" id="customSetModalLabel">Create your own set</h4>
+			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+		  </div>
+		  <div class="modal-body cs-body">
+			<p class="cs-intro">Enter the parts you own, one row per part and color. Your sets are saved in this browser.</p>
+			<div class="cs-top">
+				<div class="cs-field">
+					<label class="field-label" for="csName">Name</label>
+					<input type="text" class="form-control" id="csName" maxlength="40" placeholder="My parts" autocomplete="off">
+				</div>
+				<div class="cs-field">
+					<label class="field-label" for="csStartFrom">Start from a set (optional)</label>
+					<select class="form-select" id="csStartFrom"></select>
+				</div>
+			</div>
+			<div class="cs-head" id="csHead"><span>Part</span><span>Color</span><span>Number</span></div>
+			<div class="cs-parts" id="csParts"></div>
+			<div class="cs-empty" id="csEmpty">No parts yet.</div>
+			<div class="cs-palette" id="csPalette" hidden></div>
+			<button type="button" class="add-set" id="csAddPart">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+				Add part
+			</button>
+			<div class="cs-error" id="csError" role="alert" hidden></div>
+		  </div>
+		  <div class="modal-footer app-modal-foot">
+			<span class="num me-auto" id="csTotal"></span>
+			<button type="button" class="btn btn-outline-danger" id="csDelete">Delete set</button>
+			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+			<button type="button" class="btn btn-primary" id="csSave">Save</button>
+		  </div>
+		</div>
+	  </div>
+	</div>
+
 	<div class="modal fade" id="howitworksModal" tabindex="-1" aria-labelledby="howitworksModalLabel" aria-hidden="true">
 	  <div class="modal-dialog modal-lg">
 		<div class="modal-content">
-		  <div class="modal-header py-1 bg-light">
-			<h4 class="modal-title" id="howitworksModalLabel">How to use the Custom Brick Mosaic Generator</h4>
+		  <div class="modal-header app-modal-head">
+			<span class="modal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg></span><h4 class="modal-title" id="howitworksModalLabel">How to use the Custom Brick Mosaic Generator</h4>
 			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 		  </div>
 		  <div class="modal-body">
-		    <h5>1. Select a source image</h5>
-			<p>Use the file selection tool to choose a file from your hard drive (or take a photo with your camera, if accessed from a phone). The image will be processed entirely in the browser. Nothing will be uploaded! After opening the image, you will see a preview below the file input. You can choose to squeeze the image into the final mosaic size, or crop the middle region and keep the aspect ratio. Furthermore, sliders below the preview image allow for (optional) modifications of brightness, contrast, and color. If your image has a black background (RGB=0,0,0), you can use the "Ignore black regions" option to focus the algorithm on the foreground object.</p>
-			<h5>2. Choose the size of the mosaic</h5>
-			<p>Use the inputs to select the size of the mosaic. A lego art mosaic has a size of 48 x 48 studs. From two sets you can build a 64 x 64 mosaic. You can choose any arbitrary mosaic size. The number of parts required to build the mosaic is displayed below.</p>
-			<h5>3. Select the lego art sets for the mosaic</h5>
-			<p>Available lego art sets are displayed in step 3. Use the input elements to adjust how many of each set you would like to use for the mosaic. The website internally stores how many parts (and of which color) are present in the sets. The number of available parts is displayed according to the user input.</p>
-			<h5>4. Calculate mosaic</h5>
-			<p>Use the "Calculate" button to start the calculation of the mosaic. The button is only active if the number of available parts in step 3 is larger than the number of required parts (step 2). The calculation takes a few seconds to finish. The progress of the computation is indicated.</p>
-			<h5>5. Download instructions</h5>
-			<p>The website can generate a pdf with building instructions for you. When the calculation of the mosaic finished you can access your pdf with the "Download instructions (pdf)" button. In case the "Ignore black regions" option is chosen, ignored regions in the mosiac are labeled with "?" in the instruction. Fill these regions with remaining bricks.</p>
+		    <h5 class="help-step"><span class="step-num">1</span>Image</h5>
+			<p>Choose an image with "Choose an image" (or take a photo with your camera, if accessed from a phone). You can also drag &amp; drop an image onto the page, or copy an image and paste it with Ctrl+V. The image is processed entirely in your browser. Nothing is uploaded!</p>
+			<p><strong>Crop &amp; rotate:</strong> After opening the image, the crop window opens. Drag to move the image, scroll or pinch to zoom, and use the rotate slider to straighten the image (e.g. to make a portrait upright). The 90&deg; buttons and "Flip" rotate and mirror the image. "Full image (stretch)" squeezes the whole image into the mosaic instead of cropping it. Afterwards the image panel shows a one-line summary; click it to open it again.</p>
+			<p><strong>Background &amp; focus:</strong> Here you can mark parts of the image. The image is split into small regions that follow the edges in the image. With "Fill similar", a click marks a region and all connected regions of similar color (the "Tolerance" slider controls how similar), so a plain background usually needs only one or two clicks. With "Brush", you mark the regions you click or drag over. "Detail" makes the regions smaller or larger. "Undo", "Invert", "Clear" and "Black &rarr; background" (marks all nearly black pixels) help with corrections. Choose what to mark:</p>
+			<ul>
+				<li><strong>Background</strong> (red): In the image panel you can then choose what happens to it: "Normal" treats it like the rest of the image, "Lower priority" gives the best fitting parts to the subject first and the remaining parts to the background, and "Leave empty" uses no parts for it at all (marked as "?" in the instructions; fill these spots with any remaining bricks). With "Leave empty", fewer parts are required, so smaller set counts (e.g. 0.8 of a set) can be enough.</li>
+				<li><strong>Focus</strong> (yellow): Especially important regions, like eyes or the mouth. They get the best fitting parts first.</li>
+				<li><strong>Subject (erase)</strong>: Removes background and focus marks. Holding Shift while clicking erases as well.</li>
+			</ul>
+			<h5 class="help-step"><span class="step-num">2</span>Your sets</h5>
+			<p>Click "Add a set" and pick the lego art sets you own; the dots show the colors of each set. Use &minus; and + (or type a number) to set how many of each set you have. Decimal numbers like 0.8 use only part of the parts, and &times; removes a set from the list. Own loose parts or other sets? Choose "Create your own set" at the end of the list and enter your parts: for each one the part (round or square, flat tile or plate with stud, a round plate with an open stud (the base plate shows through its hole), or a half circle, quarter circle or triangle tile), the color and how many you have. Your own sets are saved in your browser and can be edited later with the pencil button. The website knows how many parts of which color each set contains. Below the sets, choose the color of your base plate (lego art uses black). Between the round parts the plate shows through, so the colors are matched as they look from a distance: part and plate color mixed. Your browser remembers your sets, the base plate and the mosaic size for your next visit.</p>
+			<h5 class="help-step"><span class="step-num">3</span>Size</h5>
+			<p>Choose the size of the mosaic in studs, or pick one of the common sizes. A lego art mosaic has 48 &times; 48 studs (38.4 &times; 38.4 cm). Any size is possible, as long as your sets contain enough parts: the size panel shows how many parts are needed, the sets panel how many are available.</p>
+			<h5 class="help-step"><span class="step-num accent">4</span>Adjust</h5>
+			<p>The mosaic is calculated automatically and updates whenever you change something. "Match to sets" adapts the brightness distribution of the image to the colors in your sets, which usually improves the result considerably. Brightness, contrast, saturation, and color temperature can be used for fine tuning on top of it, and "Sharpen" emphasizes small details like eyes. Double-click a slider to reset it, or use "Reset".</p>
+			<p>"Magic" (the wand) does the slider work for you: it tries about 90 settings of the color sliders, calculates the mosaic for each and keeps the one that looks closest to your photo, both up close and from a distance, including its light and dark structure. The sliders and the preview show the best settings found so far while it runs; "Stop" keeps them, "Undo" afterwards brings your own settings back. Sharpen and the color matching stay as you set them.</p>
+			<p>After the first Magic run, a padlock appears next to each slider it optimizes. A locked slider keeps its value and Magic fits only the others to it. Moving a slider by hand locks it automatically: if the result is too dark for your taste, make it brighter and press Magic again, it keeps your brightness and adjusts the rest. Click a padlock to lock or unlock a slider; "Reset" unlocks all.</p>
+			<p>"Color matching" chooses how the difference between an image color and a part color is measured. CIEDE2000 (the default) follows how the eye sees color differences; CIE94 and Lab are simpler versions of it, RGB is the plain distance of the color values. "Color vs. light" shifts what counts more: to the right, hue and colorfulness (e.g. green plants get green parts instead of beige ones of the same brightness), to the left, brightness (more tonal, like a black and white photo). The choice of the color matching is remembered.</p>
+			<p>Press and hold the mosaic (or "Hold to compare") to see the original image in its place, with the marked background and focus regions. If the parts are not enough, the hint in place of the download button offers quick fixes. "Color usage" (below the sliders) shows how many parts of each color are used.</p>
+			<h5>Download instructions</h5>
+			<p>The website generates a pdf (A4) with building instructions for the current mosaic: an overview with the part list, and one page per 16 &times; 16 section. The part list shows the number of parts per color and the LEGO element number, e.g. to order missing parts. If the background is left empty, these spots are labeled with "?" in the instructions.</p>
+			<p>Light or dark mode follows the setting of your device. On phones, the settings are tabs below the preview.</p>
 			<h5>How it works - the algorithm</h5>
-			<p>The first step in creating lego art from custom images, is resizing to the final mosaic size. A bit of random noise is added to the raw color values to break color ties later on. Next, the color of each individual pixel is compared to all available colors within the selected brick sets. A color distance is calculated as the squared distance in RGB space. I have been experimenting with different color spaces, however, found that RGB works just fine. The actual calculation of the mosaic happens in two phases. First, the pixels are filled one-by-one with the best available color. If the best color is not available due to part limits, the next best color is chosen. In the second phase, parts are exchanged to improve the overall color match: pairs of parts are swapped, longer chains of parts are rotated (e.g. A&rarr;B, B&rarr;C, C&rarr;A), and spare parts from the sets are swapped in. This continues until no such exchange can improve the result anymore, which guarantees the best possible mosaic for the available parts (the lowest total color distance).</p>
+			<p>The first step in creating lego art from custom images is to bring the image to the final mosaic size: the cropped image is rendered at a higher resolution, the color adjustments are applied, and the color of each stud is the average of all image pixels it covers. A bit of random noise is added to the color values to break color ties later on. Next, the color of each stud is compared to all available colors within the selected brick sets. A color difference is calculated with the chosen color matching (CIEDE2000 by default, measured in the CIELAB color space; or plain RGB), squared, so that one big error costs more than several small ones. Marked regions change how much a stud's color distance counts: four times for focus regions, a quarter for a background with "lower priority"; studs that are left empty get no part at all. The actual calculation of the mosaic happens in two phases. First, the pixels are filled one-by-one with the best available color. If the best color is not available due to part limits, the next best color is chosen. In the second phase, parts are exchanged to improve the overall color match: pairs of parts are swapped, longer chains of parts are rotated (e.g. A&rarr;B, B&rarr;C, C&rarr;A), and spare parts from the sets are swapped in. This continues until no such exchange can improve the result anymore, which guarantees the best possible mosaic for the available parts (the lowest total color distance).</p>
+			<p>"Magic" works one level above that: the calculation finds the best mosaic for a given adjusted image, Magic searches the best adjustments. It first spreads 16 settings evenly over the slider ranges (a Latin hypercube), then moves one slider at a time up and down around the best one, with smaller steps when nothing improves. Each result is scored against the unadjusted photo: the color difference of each stud, the color difference seen from a distance (both slightly blurred), how well the light and dark structure is kept (SSIM), and a penalty for speckles the photo does not have.</p>
 		  </div>
-		  <div class="modal-footer py-1">
+		  <div class="modal-footer app-modal-foot">
 			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
 		  </div>
 		</div>
 	  </div>
 	</div>
 	
-	<div class="modal fade" id="tippsModal" tabindex="-1" aria-labelledby="tippsModalLabel" aria-hidden="true">
+	<div class="modal fade" id="tipsModal" tabindex="-1" aria-labelledby="tipsModalLabel" aria-hidden="true">
 	  <div class="modal-dialog modal-lg">
 		<div class="modal-content">
-		  <div class="modal-header py-1 bg-light">
-			<h4 class="modal-title" id="tippsModalLabel">Tipps & Tricks</h4>
+		  <div class="modal-header app-modal-head">
+			<span class="modal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg></span><h4 class="modal-title" id="tipsModalLabel">Tips &amp; Tricks</h4>
 			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 		  </div>
 		  <div class="modal-body">
 			<h5>The input image</h5>
-			<p>The most critical part for a good result is the input image itself. Good contrast and a similar color distribution as the parts in lego art set of choice helps to produce good results. It is worth trying a few different images and different zooms/crops of your subject. A homogenous background can be beneficial. Therefore, you can replace the background with any plain color in an external image processing program.</p>
+			<p>The most critical part for a good result is the input image itself. Good contrast and a similar color distribution as the parts in lego art set of choice helps to produce good results. It is worth trying a few different images and different zooms/crops of your subject. A plain background is beneficial. If the background takes up a lot of space, mark it with "Background &amp; focus" and set it to "Lower priority" or "Leave empty", so the subject gets the best fitting parts. With "Leave empty", only the subject is filled, and all colors of your sets are available for it. Mark eyes and mouth as "Focus" to make sure they come out right.</p>
 			<h5>Color adjustments</h5>
-			<p>Play with the color sliders and see how it affects the resulting mosaic. Use the hue slider to adjust the overall color of your image and bring it closer to the available colors in the lego art set. Brightness and contrast can be used to shift the image into a similar brightness scale as the available colors. Sometimes it helps to desaturate the image to get better results. A less saturated image will favor brightness differences instead of actual color differences. If background takes up a lot of space in your input image, consider replacing it with black (RGB 0,0,0) in an external program. You can then use "Ignore black regions" to exclude these background regions from processing. The algorithm will only fill the object and can better distribute the available colors.</p>
+			<p class="help-callout">The quickest start is the "Magic" wand in the Adjust panel: it tries many slider settings and keeps the one that looks closest to your photo. Take its result as a starting point and fine-tune by hand from there, it judges by numbers, not by taste. Run it again after changing the sets, the size, the base plate or the background marks, since the best settings depend on them. Undo brings your previous settings back.</p>
+			<p>Play with the color sliders and see how it affects the resulting mosaic. Start with "Match to sets", which brings the brightness of the image close to the available colors. The temperature slider shifts the overall color towards blue or orange. Brightness and contrast can be used to shift the image into a similar brightness scale as the available colors. Sometimes it helps to desaturate the image to get better results. A less saturated image will favor brightness differences instead of actual color differences; moving "Color vs. light" to the left has a similar effect without changing the image. For small mosaics, "Sharpen" helps to keep small details like eyes. Press and hold the mosaic now and then to compare it with the original image.</p>
+			<h5>Colors that come out wrong</h5>
+			<p>If an area gets the wrong colors, e.g. green plants that come out beige, the photo's colors are often duller than the parts: a muted green can be closer to tan than to the strong green of the parts. Raise "Saturation" first, then move "Color vs. light" to the right, so hue counts more than brightness. Also try another "Color matching": CIEDE2000 judges colors most like the eye, RGB often gives brighter but less accurate results. And check "Color usage": if a color is used up, the remaining studs have to take the next best one.</p>
 			<h5>Choice of lego art sets</h5>
-			<p>The resulting mosaic of course heavily depends on the choice of the lego art set that you have available. If you do not already own a lego art set which restricts your choice, feel free to experiment with different sets or even combinations thereof.</p>
+			<p>The resulting mosaic of course heavily depends on the choice of the lego art set that you have available. If you do not already own a lego art set which restricts your choice, feel free to experiment with different sets or even combinations thereof. The color dots in "Your sets" show which colors a set contains, and "Color usage" (below the sliders) shows which colors are used up and which are left over.</p>
 			<h5>Part limits</h5>
 			<p>I found the results to look more pleasing when the number of parts of a given color is limited through the choice of the brick sets. When part numbers are not limited, the result often looks flat with little color contrast. A restriction in the number of available parts forces the algorithm to use suboptimal colors, thereby, increasing the color space of the resulting mosaic. As a result, the mosaics will get a more artistic look. You can increase this effect by further restricting the part numbers through entering decimal numbers into the input field for the set count (e.g. Beatles: 0.9).</p>
 			<h5>Multiple images</h5>
 			<p>If you want to build multiple mosaics (and you own the necessary number of lego art sets to build them) it is advisable to produce a source image with all images stitched together, and adjust the mosaic size and brick set numbers accordingly. As a result, the algorithm is free to distribute the available parts between the source images.</p>
+			<h5>Half circle, quarter circle and triangle tiles</h5>
+			<p>If you add these tiles to one of your own sets, the website also tries each of them in all 4 rotations and places them where they follow the outlines of the image. Where a shaped tile does not cover its stud, the base plate shows through. So they work best for outlines against a background in the color of the base plate, e.g. a portrait in front of a black background on a black base plate. The instructions show each shaped tile in the rotation in which it is placed.</p>
 			<h5>Final real-world adjustments</h5>
 			<p>Don't take the generated mosaic and instructions as the final truth. When you are done assembling your mosaic, you can still switch individual bricks to create a more aesthetically pleasing result. That's part of the fun.</p>
 			<h5>Try other pages for lego art mosaics</h5>
@@ -367,7 +499,7 @@
 			<p class="my-0"><a href="https://lego-art-remix.debkbanerji.com/">Lego Art Remix</a></p>
 			<p><a href="https://jgassen.shinyapps.io/legoartmosaic/">LEGO Art Mosaic Generator</a></p>
 		  </div>
-		  <div class="modal-footer py-1">
+		  <div class="modal-footer app-modal-foot">
 			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
 		  </div>
 		</div>
@@ -377,8 +509,8 @@
 	<div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
 	  <div class="modal-dialog modal-lg">
 		<div class="modal-content">
-		  <div class="modal-header py-1 bg-light">
-			<h4 class="modal-title" id="aboutModalLabel">About custombrickmosaic.github.io</h4>
+		  <div class="modal-header app-modal-head">
+			<span class="modal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><h4 class="modal-title" id="aboutModalLabel">About custombrickmosaic.github.io</h4>
 			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 		  </div>
 		  <div class="modal-body">
@@ -396,7 +528,7 @@
 			<h5>Data privacy</h5>
 			<p>The algorithm runs entirely within your web browser and all calculations are performed on your machine. Hence, no data is required to be uploaded to any server and data privacy is assured.</p>
 		  </div>
-		  <div class="modal-footer py-1">
+		  <div class="modal-footer app-modal-foot">
 			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
 		  </div>
 		</div>
@@ -406,9 +538,17 @@
 
 
     <!-- Bootstrap Bundle with Popper -->
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js" integrity="sha384-b5kHyXgcpbZJO/tY9Ul7kGkf1S0CWuKcCD38l8YkeH8z8QjE0GmW1gYU5S9FOnJ0" crossorigin="anonymous"></script>
-    <script src=".\mosaicSolver.js"> </script>
-    <script src=".\brickMosaic.js"> </script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="mosaicSolver.js?v=2026-12-17c"> </script>
+    <script src="imagePipeline.js?v=2026-12-17c"> </script>
+    <script src="superpixels.js?v=2026-12-17c"> </script>
+    <script src="backgroundMask.js?v=2026-12-17c"> </script>
+    <script src="cropModal.js?v=2026-12-17c"> </script>
+    <script src="legoSets.js?v=2026-12-17c"> </script>
+    <script src="partShapes.js?v=2026-12-17c"> </script>
+    <script src="customSets.js?v=2026-12-17c"> </script>
+    <script src="brickMosaic.js?v=2026-12-17c"> </script>
+    <script src="magicMode.js?v=2026-12-17c"> </script>
     
 </body>
 </html>
